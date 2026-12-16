@@ -2,12 +2,145 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Svarik - Сварочный учитель</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Svarik — Сварочный учитель</title>
+    <meta name="description" content="Svarik — приложение для изучения сварки: уроки, справочник, искры.">
+    <meta name="theme-color" content="#FF6B00">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Привет от Сварика!</h1>
+    <!-- ===== ЭКРАН ПРИЛОЖЕНИЯ (SPA с вкладками) ===== -->
+    <div id="app-screen" class="app-screen">
+        <header class="topbar">
+            <img src="images/logo.svg" alt="" class="topbar-logo">
+            <h1 class="topbar-title">Svarik</h1>
+            <div class="topbar-stats">
+                <span class="stat-chip" title="Серия дней">🔥 <b id="stat-streak-top">0</b></span>
+                <span class="stat-chip" title="Искры">✨ <b id="stat-sparks-top">0</b></span>
+            </div>
+        </header>
+
+        <main id="view-root" class="view-root">
+            <!-- Вкладка 1: Задания -->
+            <section id="tab-lessons" class="tab-view" aria-label="Задания">
+                <div class="streak-card card">
+                    <div class="streak-flame">🔥</div>
+                    <div class="streak-info">
+                        <div class="streak-days"><b id="streak-days">0</b> дн. подряд</div>
+                        <div class="spark-week" id="spark-week"></div>
+                    </div>
+                </div>
+                <h2 class="section-title">Уроки</h2>
+                <div id="lesson-list" class="lesson-list"><!-- рендер из JS --></div>
+            </section>
+
+            <!-- Вкладка 2: Справочник -->
+            <section id="tab-reference" class="tab-view hidden" aria-label="Справочник">
+                <div id="ref-toc"><!-- оглавление --></div>
+                <div id="ref-reader" class="hidden"><!-- чтение главы --></div>
+            </section>
+
+            <!-- Вкладка 3: Профиль -->
+            <section id="tab-profile" class="tab-view hidden" aria-label="Профиль">
+                <div class="profile-head card">
+                    <div class="avatar">👷</div>
+                    <div>
+                        <div class="profile-name">Ученик Сварика</div>
+                        <div class="profile-since" id="profile-since"></div>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card card"><div class="stat-value" id="prof-lessons">0</div><div class="stat-label">Уроков пройдено</div></div>
+                    <div class="stat-card card"><div class="stat-value" id="prof-sparks">0</div><div class="stat-label">Искр накоплено</div></div>
+                    <div class="stat-card card"><div class="stat-value" id="prof-streak">0</div><div class="stat-label">Серия дней</div></div>
+                    <div class="stat-card card"><div class="stat-value" id="prof-chapters">0</div><div class="stat-label">Глав прочитано</div></div>
+                </div>
+                <h2 class="section-title">Достижения</h2>
+                <div class="achievements">
+                    <div class="ach card locked"><span class="ach-icon">⚡</span><span class="ach-name">Первая искра</span></div>
+                    <div class="ach card locked"><span class="ach-icon">🔥</span><span class="ach-name">Неделя огня</span></div>
+                    <div class="ach card locked"><span class="ach-icon">🏅</span><span class="ach-name">Мастер шва</span></div>
+                    <div class="ach card locked"><span class="ach-icon">📚</span><span class="ach-name">Книжный червь</span></div>
+                </div>
+                <h2 class="section-title">Настройки</h2>
+                <div class="settings card">
+                    <button class="setting-row" id="btn-reset" type="button">🗑️ Сбросить прогресс</button>
+                    <div class="setting-row static">🔔 Напоминания <span class="soon">скоро</span></div>
+                    <div class="setting-row static">🎯 Цель дня: 1 урок <span class="soon">скоро</span></div>
+                    <div class="setting-row static">🌙 Тёмная тема <span class="soon">скоро</span></div>
+                </div>
+                <p class="version-note">Svarik v1.0 · данные: учебные, сверяйтесь с ГОСТ и инструкциями</p>
+            </section>
+        </main>
+
+        <nav class="bottom-nav" aria-label="Основная навигация">
+            <button class="nav-btn active" data-tab="tab-lessons" type="button">
+                <span class="nav-icon">⚡</span><span class="nav-label">Задания</span>
+            </button>
+            <button class="nav-btn" data-tab="tab-reference" type="button">
+                <span class="nav-icon">📖</span><span class="nav-label">Справочник</span>
+            </button>
+            <button class="nav-btn" data-tab="tab-profile" type="button">
+                <span class="nav-icon">👤</span><span class="nav-label">Профиль</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ===== ЭКРАН УРОКА (оверлей) ===== -->
+    <div id="lesson-screen" class="lesson-screen hidden">
+        <header class="lesson-top">
+            <button class="icon-btn" id="btn-lesson-close" type="button" aria-label="Закрыть урок">✕</button>
+            <div class="progress-track lesson-progress" aria-hidden="true">
+                <div class="progress-fill" id="lesson-progress"></div>
+            </div>
+            <div class="electrodes" id="electrodes" title="Электроды (жизни)">⚡⚡⚡</div>
+        </header>
+        <main class="lesson-body" id="question-zone"><!-- вопрос --></main>
+        <footer class="lesson-footer">
+            <button class="btn btn-primary" id="btn-check" type="button" disabled>Проверить</button>
+        </footer>
+    </div>
+
+    <!-- ===== ЭКРАН РЕЗУЛЬТАТА ОТВЕТА (оверлей) ===== -->
+    <div id="result-screen" class="result-screen hidden">
+        <div class="result-card card">
+            <div class="result-emoji" id="result-emoji">✅</div>
+            <h2 class="result-title" id="result-title">Верно!</h2>
+            <p class="result-explain" id="result-explain"></p>
+            <a class="result-link hidden" id="result-ref-link" href="#">📖 Читать в справочнике</a>
+        </div>
+        <button class="btn btn-primary" id="btn-continue" type="button">Продолжить</button>
+    </div>
+
+    <!-- ===== ФИНАЛ УРОКА ===== -->
+    <div id="finish-screen" class="result-screen hidden">
+        <div class="result-card card finish-card">
+            <div class="result-emoji">🎉</div>
+            <h2 class="result-title">Урок пройден!</h2>
+            <div class="finish-stats">
+                <div><b id="finish-sparks">+0</b><span>искр</span></div>
+                <div><b id="finish-accuracy">0%</b><span>точность</span></div>
+            </div>
+            <button class="btn btn-primary" id="btn-finish" type="button">Отлично!</button>
+        </div>
+    </div>
+
+    <!-- ===== ЭКРАН ПОРАЖЕНИЯ ===== -->
+    <div id="fail-screen" class="result-screen hidden">
+        <div class="result-card card">
+            <div class="result-emoji">💔</div>
+            <h2 class="result-title">Электроды кончились</h2>
+            <p class="result-explain">Ничего страшного — перечитай главу справочника и попробуй снова.</p>
+            <button class="btn btn-secondary" id="btn-retry" type="button">Пройти заново</button>
+            <button class="btn btn-ghost" id="btn-quit" type="button">Выйти из урока</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
     <script src="script.js"></script>
 </body>
 </html>

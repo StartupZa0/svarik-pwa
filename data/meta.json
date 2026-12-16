@@ -1,0 +1,18 @@
+{
+  "app": {
+    "name": "Svarik",
+    "version": "1.0.0"
+  },
+  "lessons": [
+    { "id": "lesson-01", "title": "Техника безопасности", "emoji": "🦺", "locked": false },
+    { "id": "lesson-02", "title": "Электроды и полярность", "emoji": "⚡", "locked": true },
+    { "id": "lesson-03", "title": "Дефекты сварных швов", "emoji": "🔍", "locked": true }
+  ],
+  "reference": [
+    { "id": "chapter-01", "title": "СИЗ сварщика" },
+    { "id": "chapter-02", "title": "Электробезопасность и газы" },
+    { "id": "chapter-03", "title": "Дуга, ванна и полярность" },
+    { "id": "chapter-04", "title": "Маркировка электродов" },
+    { "id": "chapter-05", "title": "Дефекты швов" }
+  ]
+}
