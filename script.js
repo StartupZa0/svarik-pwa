@@ -1,0 +1,1 @@
+console.log("Svarik PWA загружен!");
