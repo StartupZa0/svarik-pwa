@@ -1,7 +1,7 @@
 /* ============================================================
    Svarik — Service Worker: офлайн-кэш (stale-while-revalidate)
    ============================================================ */
-const CACHE_NAME = 'svarik-cache-v1';
+const CACHE_NAME = 'svarik-cache-v2';
 
 const PRECACHE = [
   './',

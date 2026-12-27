@@ -200,6 +200,7 @@ async function openChapter(idx) {
   // если открыты оверлеи урока — прячем их, чтобы глава была видна
   $('#lesson-screen').classList.add('hidden');
   $('#result-screen').classList.add('hidden');
+  hideHub();
 
   $('#ref-toc').classList.add('hidden');
   const reader = $('#ref-reader');
@@ -229,8 +230,10 @@ async function openChapter(idx) {
     goQuiz.style.margin = '4px auto 0';
     goQuiz.addEventListener('click', () => {
       const lid = hubLessonId;
-      hubReturnTo = 'quiz';
       hideHub();
+      $('#ref-reader').classList.add('hidden');
+      $('#ref-toc').classList.remove('hidden');
+      currentChapterIdx = -1;
       startQuiz(lid);
     });
     reader.appendChild(goQuiz);
@@ -266,26 +269,18 @@ function markChapterRead(chapterId) {
   }
 }
 
+/** Закрыть главу: возврат в хаб урока (если открывали теорию) или в оглавление. */
 function closeChapter() {
-  // возврат в хаб урока, если глава открывалась как теория
-  if (hubLessonId) {
-    $('#ref-reader').classList.add('hidden');
-    $('#ref-toc').classList.remove('hidden');
-    renderToc();
-    currentChapterIdx = -1;
-    if (hubReturnTo === 'quiz') {
-      hubReturnTo = null;
-      startQuiz(hubLessonId);
-    } else {
-      showHub();
-      renderHubStatus();
-    }
-    return;
-  }
   $('#ref-reader').classList.add('hidden');
   $('#ref-toc').classList.remove('hidden');
-  renderToc(); // обновить плашки «прочитано»
   currentChapterIdx = -1;
+  if (hubLessonId) {
+    switchTab('tab-lessons');
+    showHub();
+    renderHubStatus();
+    return;
+  }
+  renderToc(); // обновить плашки «прочитано»
 }
 
 function renderBlock(block) {
@@ -369,7 +364,7 @@ function refreshAll() {
 }
 
 /* ============================================================
-   Прохождение урока
+   Хаб урока (теория + проверка) и прохождение урока
    ============================================================ */
 const lessonState = {
   id: null,
@@ -381,7 +376,78 @@ const lessonState = {
   selection: null,       // ответ на текущий вопрос
 };
 
-async function startLesson(id) {
+let hubLessonId = null;   // id урока, чей хаб сейчас открыт
+let hubReturnTo = null;   // куда вернуться после теории ('quiz' | 'hub')
+
+function getLessonMeta(id) {
+  return meta.lessons.find(l => l.id === id) || null;
+}
+
+/** Точка входа из списка уроков — открываем хаб. */
+function startLesson(id) {
+  hubLessonId = id;
+  hubReturnTo = null;
+  showHub();
+}
+
+function showHub() {
+  const lm = getLessonMeta(hubLessonId);
+  if (!lm) return;
+  switchTab('tab-lessons');
+  $('#lesson-hub').classList.remove('hidden');
+  $('#hub-title').textContent = (lm.emoji || '⚡') + ' ' + lm.title;
+  renderHubStatus();
+  window.scrollTo({ top: 0 });
+}
+
+function hideHub() {
+  $('#lesson-hub').classList.add('hidden');
+}
+
+function closeHub() {
+  hubLessonId = null;
+  hubReturnTo = null;
+  hideHub();
+  refreshAll();
+}
+
+function renderHubStatus() {
+  if (!hubLessonId || $('#lesson-hub').classList.contains('hidden')) return;
+  const lm = getLessonMeta(hubLessonId);
+  if (!lm) return;
+  const done = progress.completedLessons.includes(lm.id);
+  const read = lm.chapterId && progress.readChapters.includes(lm.chapterId);
+
+  $('#hub-status').textContent = done ? '🏅 Тема изучена — можно повторить'
+    : read ? '📖 Теория прочитана — осталось пройти проверку'
+    : 'Сначала прочитай теорию или сразу пройди проверку';
+
+  const theoryBadge = $('#hub-theory-badge');
+  theoryBadge.textContent = done ? '🏅' : (read ? '✓' : '');
+  theoryBadge.className = 'hub-badge ' + (done ? 'done' : (read ? 'read' : ''));
+  $('#hub-theory-desc').textContent = read
+    ? 'Глава справочника уже прочитана — можно открыть повторно'
+    : 'Открой главу справочника и прочитай её';
+
+  const quizBadge = $('#hub-quiz-badge');
+  quizBadge.textContent = done ? '🏅' : '';
+  quizBadge.className = 'hub-badge ' + (done ? 'done' : '');
+}
+
+/** Открыть теорию (главу справочника) этого урока из хаба. */
+function openTheoryFromHub() {
+  const lm = getLessonMeta(hubLessonId);
+  if (!lm || !lm.chapterId) { toast('Для этого урока теория ещё готовится 🚧'); return; }
+  const idx = meta.reference.findIndex(c => c.id === lm.chapterId);
+  if (idx < 0) { toast('Глава не найдена 😢'); return; }
+  hubReturnTo = 'hub';
+  hideHub();
+  switchTab('tab-reference');
+  openChapter(idx);
+}
+
+/** Начать задания урока (из хаба или из теории). */
+async function startQuiz(id) {
   let data = lessonCache[id];
   if (!data) {
     try {
@@ -390,6 +456,7 @@ async function startLesson(id) {
     } catch (e) {
       toast('Не удалось загрузить урок 😢');
       console.error(e);
+      if (hubLessonId) showHub();
       return;
     }
   }
@@ -398,13 +465,16 @@ async function startLesson(id) {
   lessonState.qIndex = 0;
   lessonState.electrodes = MAX_ELECTRODES;
   lessonState.correctCount = 0;
+  hideHub();
   $('#lesson-screen').classList.remove('hidden');
   renderQuestion();
 }
 
+/** Выйти с экрана заданий: обратно в хаб (или закрыть всё, если хаба нет). */
 function closeLesson() {
   $('#lesson-screen').classList.add('hidden');
   $('#result-screen').classList.add('hidden');
+  if (hubLessonId) { showHub(); renderHubStatus(); }
 }
 
 function renderElectrodes() {
@@ -678,8 +748,12 @@ function showResultOverlay(q, ok) {
       link.textContent = '📖 Читать: ' + meta.reference[idx].title;
       link.onclick = (ev) => {
         ev.preventDefault();
+        // закрыть все оверлеи урока, включая хаб, и открыть главу из справочника
         $('#result-screen').classList.add('hidden');
         $('#lesson-screen').classList.add('hidden');
+        hubLessonId = null;
+        hubReturnTo = null;
+        hideHub();
         switchTab('tab-reference');
         openChapter(idx);
       };
@@ -716,28 +790,47 @@ function finishLesson() {
   $('#finish-sparks').textContent = '+' + (lessonState.correctCount * SPARKS_PER_CORRECT + (firstTime ? SPARKS_LESSON_BONUS : 0));
   $('#finish-accuracy').textContent = Math.round((lessonState.correctCount / total) * 100) + '%';
   $('#lesson-screen').classList.add('hidden');
+  $('#result-screen').classList.add('hidden');
   $('#finish-screen').classList.remove('hidden');
 }
 
 $('#btn-finish').addEventListener('click', () => {
   $('#finish-screen').classList.add('hidden');
   refreshAll();
+  // если урок открыт из хаба — возвращаемся в хаб с обновлённым статусом «изучено»
+  if (hubLessonId === lessonState.id) { showHub(); renderHubStatus(); return; }
+  hubLessonId = null;
   const next = meta.lessons.find(l => !progress.completedLessons.includes(l.id) && !isLessonLocked(l));
   toast(next ? 'Новый урок открыт! 🎓' : 'Все уроки пройдены! 🏆');
 });
 
 $('#btn-retry').addEventListener('click', () => {
   $('#fail-screen').classList.add('hidden');
-  startLesson(lessonState.id);
+  startQuiz(lessonState.id);
 });
 
 $('#btn-quit').addEventListener('click', () => {
   $('#fail-screen').classList.add('hidden');
   refreshAll();
+  if (hubLessonId) { showHub(); renderHubStatus(); return; }
+  hubLessonId = null;
 });
 
 $('#btn-lesson-close').addEventListener('click', () => {
-  if (confirm('Выйти из урока? Прогресс этого прохождения не сохранится.')) closeLesson();
+  if (confirm('Выйти из проверки? Прогресс этого прохождения не сохранится.')) closeLesson();
+});
+
+/* ---------- Кнопки хаба ---------- */
+$('#btn-hub-close').addEventListener('click', closeHub);
+$('#hub-theory').addEventListener('click', openTheoryFromHub);
+$('#hub-quiz').addEventListener('click', () => startQuiz(hubLessonId));
+$('#btn-to-theory').addEventListener('click', () => {
+  // из экрана заданий — в хаб, а оттуда в теорию (проверка прерывается)
+  $('#lesson-screen').classList.add('hidden');
+  $('#result-screen').classList.add('hidden');
+  if (!hubLessonId) hubLessonId = lessonState.id;
+  showHub();
+  openTheoryFromHub();
 });
 
 /* ============================================================
@@ -771,3 +864,8 @@ async function boot() {
 }
 
 boot();
+
+/* ---------- Тестовые экспорты (только для jsdom-смоук-теста, не влияют на рантайм) ---------- */
+if (typeof window !== 'undefined') {
+  window.__test = { lessonState: () => lessonState, progress: () => progress, closeLesson, startQuiz, openChapter };
+}
