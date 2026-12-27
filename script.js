@@ -121,13 +121,17 @@ function renderLessons() {
 
     const metaBox = el('div', 'lesson-meta');
     metaBox.appendChild(el('div', 'lesson-name', lesson.title));
-    const status = el('div', 'lesson-status' + (done ? ' done' : ''),
-      done ? '✅ Пройден' : locked ? 'Заблокирован — сначала пройди предыдущий' : 'Доступен');
-    metaBox.appendChild(status);
+    const read = lesson.chapterId && progress.readChapters.includes(lesson.chapterId);
+    let statusText, statusCls = 'lesson-status';
+    if (done) { statusText = '🏅 Изучено'; statusCls += ' done'; }
+    else if (locked) statusText = 'Заблокирован — сначала пройди предыдущий';
+    else if (read) statusText = '📖 Теория прочитана — осталось пройти проверку';
+    else statusText = 'Доступен';
+    metaBox.appendChild(el('div', statusCls, statusText));
     item.appendChild(metaBox);
 
     if (!locked) {
-      const btn = el('button', 'btn-start', done ? 'Повторить' : 'Начать урок');
+      const btn = el('button', 'btn-start', done ? 'Повторить' : 'Открыть урок');
       btn.type = 'button';
       btn.addEventListener('click', () => startLesson(lesson.id));
       item.appendChild(btn);
@@ -167,7 +171,10 @@ function renderToc() {
     btn.type = 'button';
     btn.appendChild(el('span', 'toc-num', String(idx + 1)));
     btn.appendChild(el('span', '', ch.title));
-    if (progress.readChapters.includes(ch.id)) btn.appendChild(el('span', 'toc-read', '✓ прочитано'));
+    if (progress.readChapters.includes(ch.id)) {
+      const done = ch.lessonId && progress.completedLessons.includes(ch.lessonId);
+      btn.appendChild(el('span', 'toc-read', done ? '🏅 изучено' : '✓ прочитано'));
+    }
     btn.addEventListener('click', () => openChapter(idx));
     list.appendChild(btn);
   });
@@ -190,6 +197,10 @@ async function openChapter(idx) {
     }
   }
 
+  // если открыты оверлеи урока — прячем их, чтобы глава была видна
+  $('#lesson-screen').classList.add('hidden');
+  $('#result-screen').classList.add('hidden');
+
   $('#ref-toc').classList.add('hidden');
   const reader = $('#ref-reader');
   reader.classList.remove('hidden');
@@ -197,7 +208,7 @@ async function openChapter(idx) {
 
   // шапка с кнопкой назад
   const head = el('div', 'reader-head');
-  const back = el('button', 'btn-back', '← К оглавлению');
+  const back = el('button', 'btn-back', hubLessonId ? '← К уроку' : '← К оглавлению');
   back.type = 'button';
   back.addEventListener('click', closeChapter);
   head.appendChild(back);
@@ -209,6 +220,21 @@ async function openChapter(idx) {
   const body = el('div', 'chapter-body');
   for (const block of data.content) body.appendChild(renderBlock(block));
   reader.appendChild(body);
+
+  // если это теория открытого урока — крупная кнопка «Пройти проверку»
+  if (hubLessonId && chMeta.lessonId === hubLessonId) {
+    const goQuiz = el('button', 'btn btn-primary', '⚡ Пройти проверку');
+    goQuiz.type = 'button';
+    goQuiz.style.maxWidth = '560px';
+    goQuiz.style.margin = '4px auto 0';
+    goQuiz.addEventListener('click', () => {
+      const lid = hubLessonId;
+      hubReturnTo = 'quiz';
+      hideHub();
+      startQuiz(lid);
+    });
+    reader.appendChild(goQuiz);
+  }
 
   // навигация по главам
   const nav = el('div', 'ref-nav');
@@ -224,15 +250,38 @@ async function openChapter(idx) {
   reader.appendChild(nav);
 
   // отметить прочитанной
-  if (!progress.readChapters.includes(chMeta.id)) {
-    progress.readChapters.push(chMeta.id);
-    saveProgress();
-    renderProfile();
-  }
+  markChapterRead(chMeta.id);
   window.scrollTo({ top: 0 });
 }
 
+/** Отметить главу прочитанной (общая логика для справочника и теории урока). */
+function markChapterRead(chapterId) {
+  if (!progress.readChapters.includes(chapterId)) {
+    progress.readChapters.push(chapterId);
+    saveProgress();
+    renderProfile();
+    renderToc();
+    renderLessons();
+    renderHubStatus();
+  }
+}
+
 function closeChapter() {
+  // возврат в хаб урока, если глава открывалась как теория
+  if (hubLessonId) {
+    $('#ref-reader').classList.add('hidden');
+    $('#ref-toc').classList.remove('hidden');
+    renderToc();
+    currentChapterIdx = -1;
+    if (hubReturnTo === 'quiz') {
+      hubReturnTo = null;
+      startQuiz(hubLessonId);
+    } else {
+      showHub();
+      renderHubStatus();
+    }
+    return;
+  }
   $('#ref-reader').classList.add('hidden');
   $('#ref-toc').classList.remove('hidden');
   renderToc(); // обновить плашки «прочитано»

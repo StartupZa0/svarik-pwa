@@ -89,10 +89,38 @@
         </nav>
     </div>
 
+    <!-- ===== Хаб урока: теория + проверка ===== -->
+    <div id="lesson-hub" class="lesson-screen hidden">
+        <header class="lesson-top">
+            <button class="icon-btn" id="btn-hub-close" type="button" aria-label="Закрыть урок">✕</button>
+            <div class="hub-title" id="hub-title">Урок</div>
+            <span style="width:36px"></span>
+        </header>
+        <main class="hub-body">
+            <div class="hub-status" id="hub-status"></div>
+            <button class="hub-card card" id="hub-theory" type="button">
+                <span class="hub-icon">📖</span>
+                <span class="hub-text">
+                    <span class="hub-name">Теория</span>
+                    <span class="hub-desc" id="hub-theory-desc">Открой главу справочника и прочитай её</span>
+                </span>
+                <span class="hub-badge" id="hub-theory-badge"></span>
+            </button>
+            <button class="hub-card card" id="hub-quiz" type="button">
+                <span class="hub-icon">⚡</span>
+                <span class="hub-text">
+                    <span class="hub-name">Проверка</span>
+                    <span class="hub-desc">Задания по теме урока. Пройдены — тема «изучена»</span>
+                </span>
+                <span class="hub-badge" id="hub-quiz-badge"></span>
+            </button>
+        </main>
+    </div>
+
     <!-- ===== ЭКРАН УРОКА (оверлей) ===== -->
     <div id="lesson-screen" class="lesson-screen hidden">
         <header class="lesson-top">
-            <button class="icon-btn" id="btn-lesson-close" type="button" aria-label="Закрыть урок">✕</button>
+            <button class="icon-btn" id="btn-lesson-close" type="button" aria-label="Вернуться к уроку">←</button>
             <div class="progress-track lesson-progress" aria-hidden="true">
                 <div class="progress-fill" id="lesson-progress"></div>
             </div>
@@ -100,6 +128,7 @@
         </header>
         <main class="lesson-body" id="question-zone"><!-- вопрос --></main>
         <footer class="lesson-footer">
+            <button class="btn-theory" id="btn-to-theory" type="button" title="Открыть теорию этого урока">📖 К теории</button>
             <button class="btn btn-primary" id="btn-check" type="button" disabled>Проверить</button>
         </footer>
     </div>
