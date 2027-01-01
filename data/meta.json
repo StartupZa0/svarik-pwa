@@ -1,68 +1,33 @@
 {
   "app": {
     "name": "Svarik",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
-  "lessons": [
+  "sections": [
     {
-      "id": "lesson-01",
-      "title": "Основы сварки и ММА",
+      "id": "section-01",
+      "title": "Основы сварки",
       "emoji": "⚡",
-      "locked": false,
-      "chapterId": "chapter-01"
-    },
-    {
-      "id": "lesson-02",
-      "title": "СИЗ сварщика",
-      "emoji": "🦺",
-      "locked": true,
-      "chapterId": "chapter-02"
-    },
-    {
-      "id": "lesson-03",
-      "title": "Электробезопасность и газы",
-      "emoji": "🔌",
-      "locked": true,
-      "chapterId": "chapter-04"
-    },
-    {
-      "id": "lesson-04",
-      "title": "Дефекты сварных швов",
-      "emoji": "🔍",
-      "locked": true,
-      "chapterId": "chapter-06"
+      "lessons": [
+        { "id": "lesson-1.1", "title": "Что такое сварка",          "locked": false, "chapterId": "chapter-1.1" },
+        { "id": "lesson-1.2", "title": "Защита сварщика",           "locked": true,  "chapterId": "chapter-1.2" },
+        { "id": "lesson-1.3", "title": "Оборудование сварщика",     "locked": true,  "chapterId": "chapter-1.3" },
+        { "id": "lesson-1.4", "title": "Сварочный ток и флюс",      "locked": true,  "chapterId": "chapter-1.4" },
+        { "id": "lesson-1.5", "title": "Шлак и брызги",             "locked": true,  "chapterId": "chapter-1.5" },
+        { "id": "lesson-1.6", "title": "Дефекты",                   "locked": true,  "chapterId": "chapter-1.6" },
+        { "id": "lesson-1.7", "title": "Полярность",                "locked": true,  "chapterId": "chapter-1.7" },
+        { "id": "lesson-1.8", "title": "Стандарты",                 "locked": true,  "chapterId": "chapter-1.8" }
+      ]
     }
   ],
   "reference": [
-    {
-      "id": "chapter-01",
-      "title": "Основы сварки и ММА",
-      "lessonId": "lesson-01"
-    },
-    {
-      "id": "chapter-02",
-      "title": "СИЗ сварщика",
-      "lessonId": "lesson-02"
-    },
-    {
-      "id": "chapter-03",
-      "title": "Дуга, ванна и полярность",
-      "lessonId": null
-    },
-    {
-      "id": "chapter-04",
-      "title": "Электробезопасность и газы",
-      "lessonId": "lesson-03"
-    },
-    {
-      "id": "chapter-05",
-      "title": "Маркировка электродов",
-      "lessonId": null
-    },
-    {
-      "id": "chapter-06",
-      "title": "Дефекты швов",
-      "lessonId": "lesson-04"
-    }
+    { "id": "chapter-1.1", "title": "Что такое сварка",          "sectionId": "section-01" },
+    { "id": "chapter-1.2", "title": "Защита сварщика",           "sectionId": "section-01" },
+    { "id": "chapter-1.3", "title": "Оборудование сварщика",     "sectionId": "section-01" },
+    { "id": "chapter-1.4", "title": "Сварочный ток и флюс",      "sectionId": "section-01" },
+    { "id": "chapter-1.5", "title": "Шлак и брызги",             "sectionId": "section-01" },
+    { "id": "chapter-1.6", "title": "Дефекты",                   "sectionId": "section-01" },
+    { "id": "chapter-1.7", "title": "Полярность",                "sectionId": "section-01" },
+    { "id": "chapter-1.8", "title": "Стандарты",                 "sectionId": "section-01" }
   ]
 }
